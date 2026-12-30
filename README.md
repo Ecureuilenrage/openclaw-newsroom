@@ -40,7 +40,7 @@ Si Claude ne répond pas, un message Telegram prévient et les articles sont gar
 - Un vault Obsidian dans `~/obsidian/vault`, avec un dossier `Bob`
 - Pour la newsletter, une adresse mail et son mot de passe dans `~/.config/bob-mail-password`
 
-Ces chemins sont ceux de mon serveur. Ils se changent en haut de `journal.py` et de `courriel.py`.
+Ces chemins sont ceux de mon serveur. Ils se changent dans `journal.py` et `courriel.py`.
 
 ## Installation
 
