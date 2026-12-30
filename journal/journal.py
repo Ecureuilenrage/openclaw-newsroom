@@ -6,7 +6,9 @@ qui pose les liens, donc aucun lien ne peut être inventé.
 
   python3 journal.py flux                 teste chaque flux, ne garde rien
   python3 journal.py essai [EDITION]      écrit une édition sans l'envoyer (veille news13 news19 presidentielle politique)
-  python3 journal.py essai EDITION --telegram    la même, envoyée sur Telegram avec la mention ESSAI
+  python3 journal.py essai EDITION --telegram --mail    la même, envoyée avec la mention ESSAI
+  python3 journal.py mail ADRESSE         règle l'adresse qui reçoit chaque édition complète en newsletter
+  python3 journal.py mail non             arrête les mails
   python3 journal.py activer              installe les horaires et propose d'arrêter les anciens briefs
   python3 journal.py arreter              retire les horaires et propose de remettre les anciens briefs
   python3 journal.py etat                 ce qui a été relevé et envoyé
@@ -16,6 +18,9 @@ import subprocess, sys, time, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import courriel
 
 ICI = Path(__file__).resolve().parent
 MAISON = Path.home()
@@ -660,7 +665,7 @@ def ecrire_vault(nom, page, t, essai):
     return fichier
 
 
-def editer(nom, essai=False, telegram=True):
+def editer(nom, essai=False, telegram=True, mail=True):
     global ESSAI
     ESSAI = essai
     if nom not in EDITIONS:
@@ -672,11 +677,12 @@ def editer(nom, essai=False, telegram=True):
         collecter(db, t)
         page = FABRIQUE[nom](db, t)
         fichier = ecrire_vault(nom, page, t, essai)
+        mail = mail and bool(page.md) and bool(courriel.destinataire())
         tete = ("🧪 ESSAI · " if essai else "") + f"**{EDITIONS[nom][0]}, {jour(t)}**"
+        ou = str(fichier.relative_to(VAULT.parent).with_suffix(""))
         if page.tg:
-            ou = str(fichier.relative_to(VAULT.parent).with_suffix(""))
             textes = page.telegram(tete, lambda n: (f"➕ {n} autres sujets et tous les liens" if n else "➕ Tous les liens")
-                                  + f" dans Obsidian, {ou}", CONF["messages_telegram"].get(nom, 1))
+                                  + (" par mail et dans Obsidian" if mail else f" dans Obsidian, {ou}"), CONF["messages_telegram"].get(nom, 1))
         else:
             textes = [tete + "\n\nRien de nouveau depuis la dernière édition."]
         if telegram:
@@ -685,6 +691,18 @@ def editer(nom, essai=False, telegram=True):
             db.execute("INSERT INTO editions VALUES(?,?,?,?,?)",
                        (nom, int(time.time()), t, json.dumps(page.sujets, ensure_ascii=False), json.dumps(page.cites)))
             db.commit()
+        if mail:
+            # Telegram est déjà parti, un mail raté ne doit pas faire croire que l'édition manque
+            try:
+                titre, quand = EDITIONS[nom][0].split(" ", 1)[1], jour(t)
+                texte = "\n\n".join(page.md)
+                courriel.envoyer(("[Essai] " if essai else "") + f"{EDITIONS[nom][0]}, {quand}",
+                                 courriel.page(nom, titre, quand, texte, page.sujets), texte)
+                dire("Newsletter envoyée")
+            except Exception as e:
+                dire("mail raté", type(e).__name__, e)
+                if telegram:
+                    envoyer([f"⚠️ La newsletter n'est pas partie ({type(e).__name__}). L'édition complète est dans Obsidian, {ou}"])
     dire(f"{len(page.sujets)} sujets, {len(set(page.cites))} articles cités, {len(textes)} message(s) Telegram. "
          f"Dans Obsidian, {fichier.relative_to(VAULT.parent)}")
     return textes
@@ -791,11 +809,20 @@ def principal():
     if a[0] == "flux":
         flux()
     elif a[0] == "essai":
+        if "--mail" in a and not courriel.destinataire():
+            sys.exit("Règle d'abord l'adresse avec journal.py mail ADRESSE")
         noms = [x for x in a[1:] if not x.startswith("--")] or ["news19"]
         for nom in noms:
-            textes = editer(nom, essai=True, telegram="--telegram" in a)
+            textes = editer(nom, essai=True, telegram="--telegram" in a, mail="--mail" in a)
             if "--telegram" not in a:
                 dire("\n" + "\n\n----------\n\n".join(textes))
+    elif a[0] == "mail" and len(a) == 2:
+        if a[1] == "non":
+            courriel.REGLAGE.unlink(missing_ok=True)
+            dire("Plus de mails.")
+        else:
+            courriel.regler(a[1])
+            dire("Chaque édition complète partira vers", a[1])
     elif a[0] == "tache" and len(a) == 2 and (a[1] in EDITIONS or a[1] == "collecte"):
         tache(a[1])
     elif a[0] in ("activer", "arreter", "etat"):
