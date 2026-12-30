@@ -78,6 +78,7 @@ python3 ~/openclaw-newsroom/journal/journal.py activer
 | `mail ADRESSE` | Règle l'adresse de la newsletter. `mail non` l'arrête |
 | `activer` | Installe les horaires, puis demande quelles anciennes tâches de Bob arrêter |
 | `arreter` | Retire les horaires et propose de remettre les anciennes tâches |
+| `remettre` | Remet en marche une tâche de Bob arrêtée par erreur |
 | `etat` | Montre ce qui a été relevé et envoyé, et les flux en panne |
 
 Les éditions s'appellent `veille`, `news13`, `news19`, `presidentielle` et `politique`.

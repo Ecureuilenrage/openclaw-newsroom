@@ -11,6 +11,7 @@ qui pose les liens, donc aucun lien ne peut être inventé.
   python3 journal.py mail non             arrête les mails
   python3 journal.py activer              installe les horaires et propose d'arrêter les anciens briefs
   python3 journal.py arreter              retire les horaires et propose de remettre les anciens briefs
+  python3 journal.py remettre             remet en marche une tâche de Bob arrêtée par erreur
   python3 journal.py etat                 ce qui a été relevé et envoyé
 """
 import concurrent.futures, datetime, email.utils, fcntl, gzip, html, json, os, re, sqlite3
@@ -723,24 +724,24 @@ def flux():
 
 
 def anciens(eteindre):
-    """Montre les tâches programmées de Bob et demande pour chacune. Rien n'est effacé."""
-    memoire = DOSSIER / "anciens-briefs.json"
-    if eteindre:
-        rendu = json.loads(lancer(OPENCLAW + ["cron", "list", "--json"]))
-        jobs = rendu.get("jobs", []) if isinstance(rendu, dict) else rendu
-        jobs = [(j["id"], j.get("name") or j["id"]) for j in jobs if j.get("enabled", True)]
-        dire("\nTâches programmées de Bob. Réponds o seulement pour les anciens briefs (veille IA, actu, présidentielle).")
-    else:
-        jobs = json.loads(memoire.read_text()) if memoire.exists() else []
-    faits = []
-    for ident, nom in jobs:
-        if input(f"  {'Arrêter' if eteindre else 'Remettre'} « {nom} » ? (o/N) ").strip().lower() == "o":
-            lancer(OPENCLAW + ["cron", "disable" if eteindre else "enable", ident])
-            faits.append([ident, nom])
-    if eteindre and faits:
-        deja = json.loads(memoire.read_text()) if memoire.exists() else []
-        memoire.write_text(json.dumps(deja + [f for f in faits if f not in deja], ensure_ascii=False))
-    dire(f"{len(faits)} tâche(s) {'arrêtée(s), pas effacée(s)' if eteindre else 'remise(s)'}.")
+    """Montre les tâches programmées de Bob et demande pour chacune. Rien n'est effacé, chaque réponse est appliquée aussitôt."""
+    rendu = json.loads(lancer(OPENCLAW + ["cron", "list", "--all", "--json"]))
+    jobs = rendu.get("jobs", []) if isinstance(rendu, dict) else rendu
+    jobs = [(j["id"], j.get("name") or j["id"]) for j in jobs if j.get("enabled", True) == eteindre]
+    if not jobs:
+        return dire("Aucune tâche de Bob", "en marche." if eteindre else "arrêtée.")
+    dire("\nTâches de Bob", "en marche. Réponds o seulement pour les anciens briefs d'actualité." if eteindre
+         else "arrêtées. Réponds o pour celles à remettre en marche.")
+    faits = 0
+    try:
+        for ident, nom in jobs:
+            if input(f"  {'Arrêter' if eteindre else 'Remettre'} « {nom} » ? (o/N) ").strip().lower() == "o":
+                lancer(OPENCLAW + ["cron", "disable" if eteindre else "enable", ident])
+                faits += 1
+                dire("    fait")
+    except (KeyboardInterrupt, EOFError):
+        dire("\nInterrompu. Les réponses déjà données sont appliquées.")
+    dire(f"{faits} tâche(s) {'arrêtée(s), pas effacée(s)' if eteindre else 'remise(s) en marche'}.")
 
 
 def activer():
@@ -825,8 +826,8 @@ def principal():
             dire("Chaque édition complète partira vers", a[1])
     elif a[0] == "tache" and len(a) == 2 and (a[1] in EDITIONS or a[1] == "collecte"):
         tache(a[1])
-    elif a[0] in ("activer", "arreter", "etat"):
-        {"activer": activer, "arreter": arreter, "etat": etat}[a[0]]()
+    elif a[0] in ("activer", "arreter", "remettre", "etat"):
+        {"activer": activer, "remettre": lambda: anciens(False), "arreter": arreter, "etat": etat}[a[0]]()
     else:
         sys.exit("Commande inconnue. Lance journal.py sans rien pour l'aide.")
 
