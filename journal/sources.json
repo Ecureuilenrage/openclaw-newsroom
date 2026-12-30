@@ -1,4 +1,6 @@
 {
+  "messages_telegram": {"veille": 1, "news13": 1, "news19": 2, "presidentielle": 1, "politique": 1},
+
   "medias": [
     {"nom": "ActuIA", "flux": "https://www.actuia.com/feed/", "groupes": ["veille"]},
     {"nom": "The Decoder", "flux": "https://the-decoder.com/feed/", "groupes": ["veille"]},
@@ -51,12 +53,12 @@
 
   "candidats": [
     {"nom": "Gabriel Attal", "parti": "Renaissance", "alias": ["Attal"],
-     "camp": ["Prisca Thevenot", "Pieyre-Alexandre Anglade", "Paul Midy", "Franck Riester", "Maud Bregeon", "Guillaume Kasbarian"]},
+     "camp": ["Prisca Thevenot", "Pieyre-Alexandre Anglade", "Paul Midy", "Franck Riester", "Maud Bregeon"]},
     {"nom": "Raphaël Glucksmann", "parti": "Place publique, PS, GRS", "alias": ["Glucksmann"],
      "camp": ["Olivier Faure", "Boris Vallaud", "Aurore Lalucq", "Jérôme Guedj", "Emmanuel Maurel", "Philippe Brun", "Patrick Kanner", "Karim Bouamrane", "Bernard Cazeneuve"]},
     {"nom": "Marine Le Pen", "parti": "Rassemblement national", "alias": ["Le Pen"],
      "camp": ["Jordan Bardella", "Bardella", "Sébastien Chenu", "Jean-Philippe Tanguy", "Laurent Jacobelli", "Julien Odoul", "Edwige Diaz", "Laure Lavalette", "Thomas Ménagé", "Franck Allisio", "Louis Aliot", "Matthieu Valet"]},
-    {"nom": "David Lisnard", "parti": "Nouvelle Énergie", "alias": ["Lisnard"], "camp": []},
+    {"nom": "David Lisnard", "parti": "Nouvelle Énergie", "alias": ["Lisnard"], "camp": ["Guillaume Kasbarian"]},
     {"nom": "Jean-Luc Mélenchon", "parti": "La France insoumise", "alias": ["Mélenchon"],
      "camp": ["Mathilde Panot", "Manuel Bompard", "David Guiraud", "Clémence Guetté", "Bally Bagayoko", "Bagayoko", "Éric Coquerel", "Antoine Léaument", "Louis Boyard", "Manon Aubry", "Rima Hassan", "Paul Vannier", "Sébastien Delogu", "Danièle Obono", "Aurélien Saintoul", "Carlos Martens Bilongo"]},
     {"nom": "Édouard Philippe", "parti": "Horizons", "alias": [],

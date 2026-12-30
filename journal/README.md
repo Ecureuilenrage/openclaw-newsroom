@@ -15,3 +15,5 @@ Cinq éditions par jour, écrites à partir de flux RSS, envoyées sur Telegram 
 - Claude reçoit des articles numérotés et rend des numéros. Le programme pose les liens.
 - Le nombre de médias sur un sujet n'est pas un critère d'importance.
 - 🎓 signale un média pris en charge par l'extension Ophirofox, qui ouvre l'article dans Europresse.
+- Chaque média apparaît une fois par sujet, avec son article le plus important et le nombre de ses articles entre parenthèses.
+- `messages_telegram`, dans `sources.json`, fixe le nombre maximal de messages par édition. Le vault reçoit toujours l'édition complète.

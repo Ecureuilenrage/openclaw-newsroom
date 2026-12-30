@@ -81,11 +81,14 @@ def net(texte, taille=None):
 
 def adresse(url):
     """Retire les marqueurs de suivi, pour reconnaître un même article dans deux flux."""
-    p = urllib.parse.urlsplit((url or "").strip())
+    url = (url or "").strip()
+    if "/*http" in url:   # Folha emballe ses adresses dans une redirection
+        url = url.split("/*", 1)[1]
+    p = urllib.parse.urlsplit(url)
     if p.scheme not in ("http", "https") or not p.netloc:
         return None
     garde = [(k, v) for k, v in urllib.parse.parse_qsl(p.query, keep_blank_values=True)
-             if not re.match(r"(?i)utm_|at_|xtor|fbclid|gclid|cmp$|source$|ref$", k)]
+             if not re.match(r"(?i)utm_|at_|xtor|traffic_source|fbclid|gclid|cmp$|source$|ref$", k)]
     propre = urllib.parse.urlunsplit((p.scheme, p.netloc, p.path, urllib.parse.urlencode(garde), ""))
     return re.sub(r"[\s()<>\[\]]", lambda m: urllib.parse.quote(m.group()), propre)
 
@@ -254,7 +257,10 @@ Règles
 - Le nombre de médias n'est pas un critère d'importance. Un média peut être le premier ou le seul sur une information majeure. Juge sur le fond, c'est-à-dire les conséquences, le nombre de personnes touchées, la nouveauté, ce que l'information révèle.
 - Aucun quota et aucun plafond. Garde tout ce qui apprend quelque chose, écarte les faits divers mineurs, les people, les résultats sportifs ordinaires, les contenus promotionnels et les directs sans information.
 - Reste neutre. Même traitement, même ton et même exigence pour tous les partis et toutes les personnes. Attribue les propos à ceux qui les tiennent. Aucune opinion ni étiquette de ton cru.
-- Phrases courtes, mots simples, pas de formule d'annonce.
+- Phrases courtes, mots simples, pas de formule d'annonce. Un titre tient en huit mots, une "phrase" en vingt mots, sans répéter le titre.
+- Range les sujets du plus important au moins important. Dans "ids", range aussi du plus important au moins important, car seul le premier article de chaque média sera affiché.
+- Une tribune, un éditorial ou un billet satirique donne l'avis de son auteur. Présente-le comme tel, et n'en tire jamais un fait sur la personne visée.
+- Ne parle jamais de ton travail ni de ce que tu as reçu ("l'extrait ne dit pas", "selon l'article"). Le nom du média est déjà affiché à côté, ne le répète que pour attribuer une accusation ou une révélation.
 - Réponds seulement par un objet JSON valide, sans texte autour."""
 
 DEMANDES = {
@@ -268,11 +274,11 @@ La campagne présidentielle et la politique des partis ont leurs propres éditio
  "aussi":[{"titre":"","phrase":"","ids":[3]}],
  "seul":[{"titre":"","phrase":"","ids":[4]}]}
 "essentiel" contient ce qu'il faut absolument savoir, qu'un seul ou dix médias en parlent. "aussi" contient le reste de l'actualité utile.
-"seul" contient ce qu'un seul média apporte, enquête, exclusivité ou angle que les autres n'ont pas, si ce n'est pas déjà dans "essentiel".
+"seul" contient ce qu'un seul média apporte, enquête, exclusivité ou angle que les autres n'ont pas, si ce n'est pas déjà dans "essentiel". Alterne les médias plutôt que d'enchaîner plusieurs sujets du même.
 "phrase" est une phrase. "detail" ajoute deux ou trois phrases.
 "differences" dit en une phrase ce que des médias présentent autrement, seulement si les titres et extraits le montrent vraiment, sinon chaîne vide.
 Si une liste de sujets déjà envoyés est donnée, ne reprends un de ces sujets que s'il y a du nouveau, et dis seulement ce qui est nouveau.""",
-    "etranger": """Écris la rubrique Ailleurs à partir de médias étrangers. Privilégie ce qu'un média français couvrirait peu, et varie les régions du monde.
+    "etranger": """Écris la rubrique Ailleurs à partir de médias étrangers. Privilégie ce qu'un média français couvrirait peu, et varie les régions du monde. Vingt sujets au plus.
 Le code après le média est la langue de l'article.
 {"ailleurs":[{"vo":"","titre_vf":"","vf":"","ids":[1]}]}
 "vo" résume en une ou deux phrases DANS LA LANGUE DE L'ARTICLE. Le premier numéro de "ids" doit être un article dans cette langue.
@@ -284,7 +290,7 @@ On te donne la liste des candidats suivis et des figures de leur camp. Elle peut
  "autres":[{"qui":"","phrase":"","ids":[4]}]}
 "general" couvre ce qui dépasse un candidat, sondages, parrainages, règles, calendrier. Donne pour un sondage l'institut et la date s'ils figurent dans l'extrait.
 "faits" couvre ce que le candidat a dit, fait ou subi aujourd'hui. "camp" couvre ce qu'ont dit ou fait les autres personnes de son parti ou de ses soutiens, une entrée par personne, avec le lieu ou le média s'il est connu.
-Reprends les noms de la liste à l'identique dans "nom". N'invente rien pour remplir, un candidat sans article a des listes vides. Un article qui ne fait que citer un candidat au passage ne compte pas.
+Reprends les noms de la liste à l'identique dans "nom". N'invente rien pour remplir, un candidat sans article a des listes vides. Un article qui ne fait que citer un candidat au passage ne compte pas. Le premier élément de "faits" est le plus important de la journée.
 "autres" couvre les candidats et personnalités hors de la liste principale.""",
     "politique": """Écris le point politique du soir hors campagne présidentielle, ce que fait le pouvoir et ce qui se vote.
 {"rubriques":[{"nom":"Gouvernement","sujets":[{"titre":"","phrase":"","detail":"","ids":[1]}]}]}
@@ -352,13 +358,26 @@ def dit(x):
     return " ".join(re.sub(r"[\[\]*`<>_#|]", "", t).split())
 
 
+def longueur(texte):
+    """Taille comptée par OpenClaw, balises et adresses des liens comprises."""
+    h = texte.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    h = re.sub(r"\[([^\]]*)\]\(([^)\s]*)\)", r'<a href="\2">\1</a>', h)
+    h = re.sub(r"\*\*([^*]*)\*\*", r"<b>\1</b>", h)
+    return len(h.encode("utf-16-le")) // 2
+
+
+def point(titre):
+    return titre if titre[-1:] in "?!.…" else titre + "."
+
+
 class Page:
-    """Construit en même temps la version Telegram et la version du vault."""
+    """Deux versions d'une même édition. Le vault reçoit tout, Telegram un choix qui tient en un message."""
 
     def __init__(self, articles):
         self.par_id = {a["id"]: a for a in articles}
-        self.cites, self.sujets = [], []
-        self.tg, self.md = [], []
+        self.cites, self.montres, self.sujets, self.md = [], set(), [], []
+        self.tg = []        # (rang, section, texte, sources, un article par média)
+        self.section_tg = ""
 
     def sources(self, ids):
         vus = []
@@ -371,93 +390,155 @@ class Page:
                 vus.append(a)
         return vus
 
-    def liens(self, sources):
-        """Tous les liens du sujet, médias dans l'ordre alphabétique."""
-        self.cites += [a["id"] for a in sources]
-        sources = sorted(sources, key=lambda a: simple(a["media"]))
-        compte, sorties = {}, []
+    def par_media(self, sources):
+        """Un article par média, le premier donné par Claude, avec le nombre d'articles du média. [(article, nombre)]"""
+        medias = {}
         for a in sources:
-            compte[a["media"]] = n = compte.get(a["media"], 0) + 1
-            nom = a["media"] + (f" {n}" if n > 1 else "")
-            sorties.append(f"[{nom}]({a['url']})" + (f" {MARQUE}" if a["europresse"] else ""))
-        return " · ".join(sorties)
+            medias.setdefault(a["media"], []).append(a)
+        return [(arts[0], len(arts)) for arts in medias.values()]
 
-    def titre(self, texte):
-        self.tg.append(f"**{texte.upper()}**")
-        self.md.append(f"## {texte}")
+    def lien(self, a, nombre):
+        return f"[{a['media']}]({a['url']})" + (f" ({nombre})" if nombre > 1 else "") + (f" {MARQUE}" if a["europresse"] else "")
 
-    def sujet(self, s, avec_detail=True):
+    def liens(self, sources):
+        """Pour le vault, un lien par média, dans l'ordre alphabétique. Leurs autres articles vont en bas de page."""
+        self.cites += [a["id"] for a in sources]
+        choisis = sorted(self.par_media(sources), key=lambda x: simple(x[0]["media"]))
+        self.montres |= {a["id"] for a, _ in choisis}
+        return " · ".join(self.lien(a, n) + (f", {a['pays']}" if a["pays"] else "") for a, n in choisis)
+
+    def retenir(self, rang, texte, sources, seul_lien=False):
+        """Propose un sujet pour Telegram. Le rang dit son ordre de passage, 0 d'abord."""
+        self.tg.append((rang, self.section_tg, texte, self.par_media(sources)[:1 if seul_lien else 12]))
+
+    def sujet(self, s, rang=None, bref=False, tete=None):
         """Sans article réel derrière, le sujet est jeté."""
         if not isinstance(s, dict):
             return False
         sources = self.sources(s.get("ids"))
-        phrase, titre = dit(s.get("phrase")), dit(s.get("titre"))
+        phrase, titre, qui = dit(s.get("phrase")), dit(s.get("titre")), dit(s.get("qui"))
         if not sources or not (phrase or titre):
             return False
-        qui = dit(s.get("qui"))
-        tete = titre or qui
-        debut = f"**{tete}**" + (" " if titre else ", ") if tete else ""
+        debut = f"**{point(titre or qui)}** " if titre or qui else ""
+        detail, traitement = dit(s.get("detail")), dit(s.get("differences"))
         liens = self.liens(sources)
-        self.tg.append(f"• {debut}{phrase}\n{liens}")
-        bloc = [f"### {titre}\n{phrase}" if titre and avec_detail else f"- {debut}{phrase}"]
-        if avec_detail:
-            bloc[0] += (" " + dit(s.get("detail"))).rstrip()
-            if dit(s.get("differences")):
-                bloc.append("*Traitement* " + dit(s["differences"]))
-            bloc.append(liens)
-            self.md.append("\n\n".join(bloc) if titre else f"- {debut}{(phrase + ' ' + dit(s.get('detail'))).strip()}\n  {liens}")
+        if titre and not bref:
+            self.md.append(f"### {titre}\n{(phrase + ' ' + detail).strip()}"
+                           + (f"\n\n*Traitement* {traitement}" if traitement else "") + f"\n\n{liens}")
         else:
-            self.md.append(bloc[0] + "\n  " + liens)
+            self.md.append(f"- {debut}{(phrase + ' ' + detail).strip()}\n  {liens}")
         self.sujets.append(titre or phrase)
+        if rang is not None:
+            if bref and titre:
+                self.retenir(rang, titre, sources, seul_lien=True)
+            else:
+                self.retenir(rang, (f"**{point(tete + (', ' + qui if qui else ''))}** " if tete else debut) + phrase, sources)
         return True
 
-    def section(self, nom, sujets, avec_detail=True):
-        avant = len(self.tg), len(self.md)
-        self.titre(nom)
-        if not sum([self.sujet(s, avec_detail) for s in (sujets if isinstance(sujets, list) else [])]):
-            del self.tg[avant[0]:], self.md[avant[1]:]
+    def section(self, nom, sujets, rang=None, bref=False):
+        """`rang` est une fonction qui donne l'ordre de passage sur Telegram du énième sujet."""
+        avant, self.section_tg, n = len(self.md), nom, 0
+        self.md.append(f"## {nom}")
+        for s in sujets if isinstance(sujets, list) else []:
+            n += self.sujet(s, rang(n) if rang else None, bref)
+        if not n:
+            del self.md[avant:]
+        return n
 
     def ailleurs(self, sujets):
-        avant = len(self.tg), len(self.md)
-        self.titre("Ailleurs")
-        n = 0
+        avant, self.section_tg, n = len(self.md), "Ailleurs", 0
+        self.md.append("## Ailleurs")
         for s in sujets if isinstance(sujets, list) else []:
             sources = self.sources(s.get("ids")) if isinstance(s, dict) else []
             vo = dit(s.get("vo")) if sources else ""
             if not vo:
                 continue
-            a = sources[0]
-            liens = self.liens(sources)
-            pays = f" ({a['pays']})" if a["pays"] else ""
-            texte = f"**{dit(a['titre'])}**{pays}\n{vo}"
-            if a["langue"] not in CONF["langues_sans_vf"] and dit(s.get("vf")):
-                texte += f"\n🇫🇷 {dit(s.get('titre_vf'))}. {dit(s['vf'])}".replace("🇫🇷 . ", "🇫🇷 ")
-            self.tg.append(f"• {texte}\n{liens}")
-            self.md.append(texte.replace("\n", "\n\n") + "\n\n" + liens)
+            a, titre_vf, vf = sources[0], dit(s.get("titre_vf")), dit(s.get("vf"))
+            avec_vf = a["langue"] not in CONF["langues_sans_vf"] and vf
+            self.md.append(f"### {dit(a['titre'])}\n{vo}"
+                           + (f"\n\n🇫🇷 {point(titre_vf) + ' ' if titre_vf else ''}{vf}" if avec_vf else "")
+                           + "\n\n" + self.liens(sources))
+            self.retenir(2 + 2 * n, dit(a["titre"]) + ("\n🇫🇷 " + (titre_vf or vf) if avec_vf else ""), sources, seul_lien=True)
             n += 1
         if not n:
-            del self.tg[avant[0]:], self.md[avant[1]:]
+            del self.md[avant:]
 
-    def liste(self, nom, articles):
+    def liste(self, nom, articles, rang):
         """Tous les articles, sans passer par Claude."""
         if not articles:
             return
-        self.titre(nom)
-        for a in articles:
+        self.section_tg = nom
+        self.md.append(f"## {nom}\n" + "\n".join(
+            f"- {a['media']}, [{dit(a['titre'])}]({a['url']})" + (f" {MARQUE}" if a["europresse"] else "") for a in articles))
+        for n, a in enumerate(articles):
             self.cites.append(a["id"])
-            lien = f"[{dit(a['titre'])}]({a['url']})" + (f" {MARQUE}" if a["europresse"] else "")
-            self.tg.append(f"• {a['media']}, {lien}")
-            self.md.append(f"- {a['media']}, {lien}")
+            self.montres.add(a["id"])
+            self.retenir(rang(n), dit(a["titre"]), [a], seul_lien=True)
 
     def reste(self, articles):
         """Dans le vault seulement, tout ce qui a été relevé et pas retenu. Rien n'est caché."""
-        autres = [a for a in articles if a["id"] not in set(self.cites)]
+        autres = [a for a in articles if a["id"] not in self.montres]
         if not autres:
             return
-        self.md.append(f"## Tout le reste ({len(autres)} articles)\nRelevés mais pas retenus dans l'édition.")
+        self.md.append(f"## Tout le reste ({len(autres)} articles)\nLes autres articles des sujets ci-dessus, et ceux qui n'ont pas été retenus.")
         for media in sorted({a["media"] for a in autres}, key=simple):
             self.md.append(f"**{media}**\n" + "\n".join(
                 f"- [{dit(a['titre'])}]({a['url']})" for a in autres if a["media"] == media))
+
+    def telegram(self, tete, pied, maximum=1):
+        """Au plus `maximum` messages. Les sujets entrent par rang tant qu'il reste de la place."""
+        def ecrire(choix):
+            blocs, courante = [tete], None
+            for n in sorted(choix):
+                _, section, texte, sources = self.tg[n]
+                if section != courante:
+                    blocs.append(f"**{section.upper()}**")
+                    courante = section
+                noms = [self.lien(*x) for x in sources[:choix[n]]]
+                if texte.startswith("**") or section in PHRASES:
+                    blocs.append(f"• {texte}\n{' · '.join(noms)}")
+                else:   # brève, le titre et son lien sur une ligne
+                    premiere, *suite = texte.split("\n")
+                    pays = sources[0][0]["pays"]
+                    blocs.append("\n".join([f"• {premiere} · {noms[0]}" + (f", {pays}" if pays else "")] + suite))
+            return decouper(blocs + [pied(len(self.tg) - len(choix))])
+
+        choix = {}
+
+        def tenter(n, nombre):
+            essai = choix | {n: min(nombre, len(self.tg[n][3]))}
+            if len(ecrire(essai)) > maximum:
+                return False
+            choix.update(essai)
+            return True
+
+        for n in sorted(range(len(self.tg)), key=lambda n: (self.tg[n][0], n)):
+            tenter(n, 2) or tenter(n, 1)   # deux médias par sujet si possible, un sinon
+        for nombre in range(3, 13):        # la place restante sert à ajouter d'autres médias
+            for n in list(choix):
+                if len(self.tg[n][3]) >= nombre:
+                    tenter(n, nombre)
+        return ecrire(choix)
+
+
+def decouper(blocs, limite=3850):
+    """Coupe entre deux sujets, sans laisser un titre de section seul en bas."""
+    lots, titres = [], []
+    for b in blocs:
+        titres.append(b)
+        if not re.fullmatch(r"\*\*[^\n*]*\*\*", b):
+            lots.append("\n\n".join(titres))
+            titres = []
+    messages = []
+    for lot in lots + titres:
+        if messages and longueur(messages[-1]) + longueur(lot) + 2 <= limite:
+            messages[-1] += "\n\n" + lot
+        else:
+            messages.append(lot)
+    return messages
+
+
+PHRASES = {"Vue d'ensemble"}   # sections dont les sujets sont des phrases sans titre
 
 
 # ---------------------------------------------------------------- éditions
@@ -468,7 +549,7 @@ def ed_veille(db, t):
     if arts:
         for r in demander("veille", arts).get("rubriques") or []:
             if isinstance(r, dict):
-                page.section(dit(r.get("nom")) or "Autres", r.get("sujets"))
+                page.section(dit(r.get("nom")) or "Autres", r.get("sujets"), lambda n: n)
     page.reste(arts)
     return page
 
@@ -484,16 +565,16 @@ def ed_news(db, t, soir):
                                          (t - 30 * HEURE,)) for s in json.loads(r["sujets"])]
         contexte = "Sujets déjà envoyés dans les éditions précédentes\n" + "\n".join("- " + s for s in envoyes) if envoyes else ""
         r = demander("news", arts, contexte)
-        page.section("L'essentiel", r.get("essentiel"))
-        page.section("Aussi dans l'actu", r.get("aussi"), avec_detail=False)
-        page.section("Vu par un seul média", r.get("seul"), avec_detail=False)
+        page.section("L'essentiel", r.get("essentiel"), lambda n: n)
+        page.section("Aussi dans l'actu", r.get("aussi"), lambda n: 3 + n, bref=True)
+        page.section("Vu par un seul média", r.get("seul"), lambda n: 2 + 2 * n, bref=True)
     if dehors:
         try:
             page.ailleurs(demander("etranger", dehors).get("ailleurs"))
         except RuntimeError as e:
-            page.tg.append("La rubrique Ailleurs manque ce soir.")
+            page.md.append("La rubrique Ailleurs manque ce soir, Claude n'a pas répondu.")
             dire(e)
-    page.liste("À lire", fond)
+    page.liste("À lire", fond, lambda n: 4 + 3 * n)
     page.reste(arts + dehors)
     return page
 
@@ -509,31 +590,31 @@ def ed_presidentielle(db, t):
             f"- {c['nom']}, {c['parti']}. Camp : {', '.join(c['camp']) or 'aucune figure listée'}" for c in CONF["candidats"])
         contexte += "\nAutres candidats : " + ", ".join(CONF["autres_candidats"])
         rendu = demander("presidentielle", arts, contexte)
-    page.section("Vue d'ensemble", rendu.get("general"), avec_detail=False)
+    page.section("Vue d'ensemble", rendu.get("general"), lambda n: 1 + 2 * n)
     donnes = {simple(str(c.get("nom"))): c for c in rendu.get("candidats") or [] if isinstance(c, dict)}
     muets = []
-    # ordre alphabétique des noms de famille, le même tous les jours
+    page.section_tg = "Candidat par candidat"
+    # ordre alphabétique des noms de famille, le même tous les jours. Chacun passe une fois avant que l'un passe deux fois.
     for c in sorted(CONF["candidats"], key=lambda c: simple(c["alias"][0] if c["alias"] else c["nom"].split()[-1])):
         r = donnes.get(simple(c["nom"]), {})
-        avant = len(page.tg), len(page.md)
-        n = compte[c["nom"]]
-        entete = f"{c['nom']} ({c['parti']}), {n} article{'s' if n > 1 else ''}"
-        page.tg.append(f"**{entete}**")
-        page.md.append("## " + entete)
-        vus = sum([page.sujet(s, False) for s in r.get("faits") or []])
+        avant, n = len(page.md), compte[c["nom"]]
+        page.md.append(f"## {c['nom']} ({c['parti']}), {n} article{'s' if n > 1 else ''}")
+        vus = 0
+        for s in r.get("faits") or []:
+            vus += page.sujet(s, 3 * vus, tete=c["nom"])
         camp = [s for s in r.get("camp") or [] if isinstance(s, dict) and page.sources(s.get("ids"))]
         if camp:
-            page.tg.append("Son camp")
             page.md.append("**Son camp**")
-            vus += sum([page.sujet(s, False) for s in camp])
+            du_camp = 0
+            for s in camp:
+                du_camp += page.sujet(s, 1 + 3 * du_camp if vus else 3 * du_camp, tete=f"Camp {c['nom']}")
+            vus += du_camp
         if not vus:
-            del page.tg[avant[0]:], page.md[avant[1]:]
+            del page.md[avant:]
             muets.append(f"{c['nom']} ({n})")
-    page.section("Les autres", rendu.get("autres"), avec_detail=False)
+    page.section("Les autres", rendu.get("autres"), lambda n: 2 + 3 * n)
     if muets:
-        texte = "Rien de notable aujourd'hui pour " + ", ".join(muets) + "."
-        page.tg.append(texte)
-        page.md.append(texte)
+        page.md.append("Rien de notable aujourd'hui pour " + ", ".join(muets) + ".")
     page.md.append("## Présence dans les articles du jour\n\n| Candidat | Articles qui le citent |\n| --- | --- |\n" + "\n".join(
         f"| {nom} | {n} |" for nom, n in sorted(compte.items(), key=lambda x: (-x[1], simple(x[0]))))
         + f"\n\nSur {len(arts)} articles liés à la campagne. C'est une mesure de présence, pas d'importance.")
@@ -551,7 +632,7 @@ def ed_politique(db, t):
     if arts:
         for r in demander("politique", arts).get("rubriques") or []:
             if isinstance(r, dict):
-                page.section(dit(r.get("nom")) or "Autres", r.get("sujets"))
+                page.section(dit(r.get("nom")) or "Autres", r.get("sujets"), lambda n: n)
     page.reste(arts)
     return page
 
@@ -560,30 +641,11 @@ FABRIQUE = {"veille": ed_veille, "news13": lambda d, t: ed_news(d, t, False), "n
             "presidentielle": ed_presidentielle, "politique": ed_politique}
 
 
-def messages(tete, blocs, limite=3500):
-    """Découpe pour Telegram sans couper un sujet ni ses liens, et sans laisser un titre seul en bas."""
-    lots, titres = [], []
-    for b in blocs:
-        titres.append(b)
-        if not (re.fullmatch(r"\*\*[^\n]*\*\*", b) or b == "Son camp"):
-            lots.append("\n\n".join(titres))
-            titres = []
-    sorties, tas = [], tete
-    for lot in lots + titres:
-        if len(tas) + len(lot) + 2 > limite:
-            sorties.append(tas)
-            tas = lot
-        else:
-            tas += "\n\n" + lot
-    return sorties + [tas]
-
-
-def envoyer(textes, silencieux_apres=True):
+def envoyer(textes):
     chat = (MAISON / "bob-veille/telegram-id").read_text().strip()
     for n, texte in enumerate(textes):
         lancer(OPENCLAW + ["message", "send", "--channel", "telegram", f"--target={chat}", f"--message={texte}"]
-               + (["--silent"] if n and silencieux_apres else []))
-        time.sleep(float(os.environ.get("BOB_PAUSE", 1.5)))
+               + (["--silent"] if n else []))
 
 
 def ecrire_vault(nom, page, t, essai):
@@ -609,18 +671,21 @@ def editer(nom, essai=False, telegram=True):
         db, t = ouvrir(), int(time.time())
         collecter(db, t)
         page = FABRIQUE[nom](db, t)
-        if not page.tg:
-            page.tg.append("Rien de nouveau depuis la dernière édition.")
         fichier = ecrire_vault(nom, page, t, essai)
         tete = ("🧪 ESSAI · " if essai else "") + f"**{EDITIONS[nom][0]}, {jour(t)}**"
-        textes = messages(tete, page.tg)
+        if page.tg:
+            ou = str(fichier.relative_to(VAULT.parent).with_suffix(""))
+            textes = page.telegram(tete, lambda n: (f"➕ {n} autres sujets et tous les liens" if n else "➕ Tous les liens")
+                                  + f" dans Obsidian, {ou}", CONF["messages_telegram"].get(nom, 1))
+        else:
+            textes = [tete + "\n\nRien de nouveau depuis la dernière édition."]
         if telegram:
             envoyer(textes)
         if not essai:
             db.execute("INSERT INTO editions VALUES(?,?,?,?,?)",
                        (nom, int(time.time()), t, json.dumps(page.sujets, ensure_ascii=False), json.dumps(page.cites)))
             db.commit()
-    dire(f"{len(page.sujets)} sujets, {len(set(page.cites))} articles cités, {len(textes)} messages. "
+    dire(f"{len(page.sujets)} sujets, {len(set(page.cites))} articles cités, {len(textes)} message(s) Telegram. "
          f"Dans Obsidian, {fichier.relative_to(VAULT.parent)}")
     return textes
 
