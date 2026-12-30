@@ -1,0 +1,78 @@
+{
+  "messages_telegram": {"veille": 1, "news13": 1, "news19": 2, "presidentielle": 1, "politique": 1},
+
+  "medias": [
+    {"nom": "ActuIA", "flux": "https://www.actuia.com/feed/", "groupes": ["veille"]},
+    {"nom": "The Decoder", "flux": "https://the-decoder.com/feed/", "groupes": ["veille"]},
+    {"nom": "Hugging Face", "flux": "https://huggingface.co/blog/feed.xml", "groupes": ["veille"]},
+    {"nom": "AlgorithmWatch", "flux": "https://algorithmwatch.org/en/feed/", "groupes": ["veille"]},
+    {"nom": "Next", "flux": "https://next.ink/feed/", "groupes": ["veille"]},
+    {"nom": "Open Source Initiative", "flux": "https://opensource.org/feed", "groupes": ["veille"]},
+    {"nom": "Actu-Environnement", "flux": "https://www.actu-environnement.com/flux/rss/environnement/", "groupes": ["veille"]},
+    {"nom": "Novethic", "flux": "https://www.novethic.fr/feed", "groupes": ["veille"]},
+    {"nom": "L'Info durable", "flux": "https://www.linfodurable.fr/rss.xml", "groupes": ["veille"]},
+    {"nom": "HOP", "flux": "https://www.halteobsolescence.org/feed/", "groupes": ["veille"]},
+    {"nom": "The Good Goods", "flux": "https://www.thegoodgoods.fr/feed/", "groupes": ["veille"]},
+
+    {"nom": "franceinfo", "flux": "https://www.francetvinfo.fr/titres.rss", "groupes": ["news", "politique"]},
+    {"nom": "Le Monde", "flux": "https://www.lemonde.fr/rss/une.xml", "groupes": ["news", "politique"], "europresse": true},
+    {"nom": "France 24", "flux": "https://www.france24.com/fr/rss", "groupes": ["news"]},
+    {"nom": "L'Humanité", "flux": "https://www.humanite.fr/feed", "groupes": ["news", "politique"], "europresse": true},
+    {"nom": "Libération", "flux": "https://www.liberation.fr/arc/outboundfeeds/rss/?outputType=xml", "groupes": ["news", "politique"], "europresse": true},
+    {"nom": "Mediapart", "flux": "https://www.mediapart.fr/articles/feed", "groupes": ["news", "politique"]},
+    {"nom": "Le Figaro", "flux": "https://www.lefigaro.fr/rss/figaro_actualites.xml", "groupes": ["news", "politique"], "europresse": true},
+    {"nom": "Le Nouvel Obs", "flux": "https://www.nouvelobs.com/a-la-une/rss.xml", "groupes": ["news", "politique"], "europresse": true},
+    {"nom": "Le Canard enchaîné", "flux": "https://www.lecanardenchaine.fr/rss/index.xml", "groupes": ["news", "politique"]},
+    {"nom": "Politis", "flux": "https://www.politis.fr/flux-rss-apps/", "groupes": ["news", "politique"]},
+
+    {"nom": "Le Monde diplomatique", "flux": "https://www.monde-diplomatique.fr/rss/", "groupes": ["fond"], "europresse": true},
+    {"nom": "Alternatives Économiques", "flux": "https://www.alternatives-economiques.fr/rss.xml", "groupes": ["fond"], "europresse": true},
+    {"nom": "Les Jours", "flux": "https://lesjours.fr/rss.xml", "groupes": ["fond", "politique"]},
+
+    {"nom": "Le Monde", "flux": "https://www.lemonde.fr/politique/rss_full.xml", "groupes": ["politique"], "europresse": true},
+    {"nom": "franceinfo", "flux": "https://www.francetvinfo.fr/politique.rss", "groupes": ["politique"]},
+    {"nom": "Le Figaro", "flux": "https://www.lefigaro.fr/rss/figaro_politique.xml", "groupes": ["politique"], "europresse": true},
+    {"nom": "France 24", "flux": "https://www.france24.com/fr/france/rss", "groupes": ["politique"]},
+    {"nom": "Public Sénat", "flux": "https://www.publicsenat.fr/feed", "groupes": ["politique"]},
+    {"nom": "StreetPress", "flux": "https://www.streetpress.com/rss.xml", "groupes": ["politique"]},
+    {"nom": "Blast", "flux": "https://api.blast-info.fr/rss.xml", "groupes": ["politique"]},
+    {"nom": "Basta", "flux": "https://basta.media/spip.php?page=backend", "groupes": ["politique"]},
+    {"nom": "LCP", "flux": "https://lcp.fr/rss-actualites.xml", "groupes": ["politique"]},
+    {"nom": "BFMTV", "flux": "https://www.bfmtv.com/rss/politique/", "groupes": ["politique"]},
+
+    {"nom": "The Guardian", "flux": "https://www.theguardian.com/world/rss", "groupes": ["etranger"], "langue": "en", "pays": "Royaume-Uni"},
+    {"nom": "Tagesschau", "flux": "https://www.tagesschau.de/index~rss2.xml", "groupes": ["etranger"], "langue": "de", "pays": "Allemagne"},
+    {"nom": "El País", "flux": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", "groupes": ["etranger"], "langue": "es", "pays": "Espagne", "europresse": true},
+    {"nom": "ANSA", "flux": "https://www.ansa.it/sito/ansait_rss.xml", "groupes": ["etranger"], "langue": "it", "pays": "Italie"},
+    {"nom": "Al Jazeera", "flux": "https://www.aljazeera.com/xml/rss/all.xml", "groupes": ["etranger"], "langue": "en", "pays": "Qatar"},
+    {"nom": "The Hindu", "flux": "https://www.thehindu.com/news/international/feeder/default.rss", "groupes": ["etranger"], "langue": "en", "pays": "Inde"},
+    {"nom": "Folha de S.Paulo", "flux": "https://feeds.folha.uol.com.br/mundo/rss091.xml", "groupes": ["etranger"], "langue": "pt", "pays": "Brésil"},
+    {"nom": "Premium Times", "flux": "https://www.premiumtimesng.com/feed", "groupes": ["etranger"], "langue": "en", "pays": "Nigeria"}
+  ],
+  "langues_sans_vf": ["en", "de"],
+
+  "candidats": [
+    {"nom": "Gabriel Attal", "parti": "Renaissance", "alias": ["Attal"],
+     "camp": ["Prisca Thevenot", "Pieyre-Alexandre Anglade", "Paul Midy", "Franck Riester", "Maud Bregeon"]},
+    {"nom": "Raphaël Glucksmann", "parti": "Place publique, PS, GRS", "alias": ["Glucksmann"],
+     "camp": ["Olivier Faure", "Boris Vallaud", "Aurore Lalucq", "Jérôme Guedj", "Emmanuel Maurel", "Philippe Brun", "Patrick Kanner", "Karim Bouamrane", "Bernard Cazeneuve"]},
+    {"nom": "Marine Le Pen", "parti": "Rassemblement national", "alias": ["Le Pen"],
+     "camp": ["Jordan Bardella", "Bardella", "Sébastien Chenu", "Jean-Philippe Tanguy", "Laurent Jacobelli", "Julien Odoul", "Edwige Diaz", "Laure Lavalette", "Thomas Ménagé", "Franck Allisio", "Louis Aliot", "Matthieu Valet"]},
+    {"nom": "David Lisnard", "parti": "Nouvelle Énergie", "alias": ["Lisnard"], "camp": ["Guillaume Kasbarian"]},
+    {"nom": "Jean-Luc Mélenchon", "parti": "La France insoumise", "alias": ["Mélenchon"],
+     "camp": ["Mathilde Panot", "Manuel Bompard", "David Guiraud", "Clémence Guetté", "Bally Bagayoko", "Bagayoko", "Éric Coquerel", "Antoine Léaument", "Louis Boyard", "Manon Aubry", "Rima Hassan", "Paul Vannier", "Sébastien Delogu", "Danièle Obono", "Aurélien Saintoul", "Carlos Martens Bilongo"]},
+    {"nom": "Édouard Philippe", "parti": "Horizons", "alias": [],
+     "camp": ["Laurent Marcangeli", "Christophe Béchu", "Nathalie Loiseau", "Christelle Morançais", "Frédéric Valletoux", "Paul Christophe", "Arnaud Robinet"]},
+    {"nom": "Bruno Retailleau", "parti": "Les Républicains", "alias": ["Retailleau"],
+     "camp": ["Laurent Wauquiez", "Othman Nasrou", "François-Xavier Bellamy", "Agnès Evren", "Gérard Larcher", "Mathieu Darnaud", "Philippe Juvin"]},
+    {"nom": "Fabien Roussel", "parti": "Parti communiste français", "alias": [],
+     "camp": ["Ian Brossat", "Stéphane Peu", "André Chassaigne", "Cécile Cukierman", "Léon Deffontaines"]},
+    {"nom": "Dominique de Villepin", "parti": "La France humaniste", "alias": ["Villepin"], "camp": []},
+    {"nom": "Éric Zemmour", "parti": "Reconquête", "alias": ["Zemmour"], "camp": ["Sarah Knafo", "Stanislas Rigault"]}
+  ],
+  "autres_candidats": ["Nathalie Arthaud", "François Asselineau", "Delphine Batho", "Olivier Becht", "Juan Branco", "Nicolas Dupont-Aignan", "Clara Egger", "Anasse Kazib", "Selma Labib", "Francis Lalanne", "Jean Lassalle", "Mira Markovic", "Benoît Mathieu", "Antoine Mikolajczak", "Florian Philippot", "Gilles Platret", "Natacha Polony", "Teddy Riner"],
+  "autres_figures": ["Marine Tondelier", "Xavier Bertrand", "François Ruffin", "Clémentine Autain", "François Hollande", "Éric Ciotti", "Cyrielle Chatelain"],
+
+  "mots_forts": ["présidentielle", "présidentielles", "parrainage", "parrainages", "candidat à l'Élysée", "candidate à l'Élysée"],
+  "mots_faibles": ["2027", "candidat", "candidate", "candidats", "candidature", "primaire", "sondage", "Élysée", "campagne", "meeting", "électeurs"]
+}
