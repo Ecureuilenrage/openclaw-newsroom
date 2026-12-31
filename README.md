@@ -6,7 +6,7 @@ Bob est un agent [OpenClaw](https://github.com/openclaw/openclaw) installé sur 
 
 | Heure | Édition | Contenu |
 | --- | --- | --- |
-| 8 h | Veille | IA, numérique, open source, environnement, mode et réparation |
+| 8 h 30 | Veille | IA, numérique, open source, environnement, mode et réparation |
 | 13 h | News | France, monde, économie, société, sciences, culture |
 | 19 h | News | La même chose, avec des médias étrangers et des lectures longues |
 | 19 h 30 | Présidentielle 2027 | Candidat par candidat, avec ce que dit son camp |
@@ -28,9 +28,13 @@ Les résumés sont écrits par une IA à partir des titres et des extraits. L'ar
 1. Toutes les 2 heures, le programme relève les flux et garde chaque article dans une base SQLite.
 2. À l'heure d'une édition, il prend ce qui est arrivé depuis la précédente.
 3. Claude regroupe les articles par sujet, les classe et les résume, sans outils ni accès aux fichiers.
-4. Le programme ajoute les liens, puis envoie la version courte sur Telegram et la version complète par mail et dans le vault.
+4. Le programme ajoute les liens, puis attend l'heure juste pour envoyer la version courte sur Telegram et la version complète par mail. Tout est aussi rangé dans le vault.
 
 Si Claude ne répond pas, un message Telegram prévient et les articles sont gardés pour l'édition suivante.
+
+Si la messagerie refuse une newsletter, elle repart une seule fois en version texte, et un message clair remplace l'avis d'erreur brut.
+
+Bob n'écrit pas le journal, mais il sait ce qui a été envoyé. Le programme tient un carnet, `Bob/Journal/Suivi.md`, et ajoute un paragraphe à son fichier `AGENTS.md`.
 
 ## Ce qu'il faut
 
@@ -76,6 +80,7 @@ python3 ~/openclaw-newsroom/journal/journal.py activer
 | `flux` | Teste chaque flux, ne garde rien |
 | `essai EDITION` | Écrit une édition sur les dernières 24 h et l'affiche. `--telegram` et `--mail` l'envoient |
 | `mail ADRESSE` | Règle l'adresse de la newsletter. `mail non` l'arrête |
+| `installer` | Met à jour les horaires, la veille mail et ce que Bob sait du journal |
 | `activer` | Installe les horaires, puis demande quelles anciennes tâches de Bob arrêter |
 | `arreter` | Retire les horaires et propose de remettre les anciennes tâches |
 | `remettre` | Remet en marche une tâche de Bob arrêtée par erreur |
@@ -103,6 +108,7 @@ Le signe 🎓 marque les médias pris en charge par [Ophirofox](https://github.c
 | Élément | Rôle |
 | --- | --- |
 | [`journal/journal.py`](journal/journal.py) | Relevé, tri, mise en page, envoi Telegram et horaires |
+| [`journal/veille.py`](journal/veille.py) | Veille de la boîte mail de Bob, qui reconnaît les newsletters refusées |
 | [`journal/courriel.py`](journal/courriel.py) | Newsletter HTML et envoi par mail |
 | [`journal/sources.json`](journal/sources.json) | Médias, candidats et réglages |
 | `scripts/`, `config/`, `assets/` | Le projet d'origine, que le journal n'utilise pas |

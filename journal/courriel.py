@@ -1,7 +1,8 @@
 """La version complète d'une édition en newsletter, envoyée depuis l'adresse de Bob à une seule adresse.
 
-L'adresse et le mot de passe restent sur le serveur, jamais dans ce dépôt. Bob lui-même n'a pas la main
-sur cet envoi, il ne peut donc écrire à personne d'autre."""
+L'adresse et le mot de passe restent sur le serveur, jamais dans ce dépôt.
+La newsletter est volontairement légère. Free a refusé les éditions les plus lourdes, celles qui
+contenaient aussi la liste de tous les articles non retenus. Cette liste reste dans le vault."""
 import email.message, email.policy, email.utils, html, json, os, re, smtplib, ssl
 from pathlib import Path
 
@@ -133,7 +134,18 @@ a.l, p {{ overflow-wrap:anywhere; }}
 </td></tr></table></td></tr></table></body></html>"""
 
 
-def envoyer(sujet, code_html, md):
+def leger(md):
+    """Sans la liste des articles non retenus, qui fait à elle seule la plus grande partie du poids."""
+    return re.split(r"(?m)^## Tout le reste ", md)[0].rstrip()
+
+
+def en_texte(md):
+    """Version lisible sans mise en forme, les adresses après chaque média."""
+    return LIEN.sub(r"\1 \2", re.sub(r"(?m)^#+ |\*\*", "", md))
+
+
+def envoyer(sujet, md, code_html=None):
+    """Rend l'identifiant du mail, qui permet de reconnaître un avis de non-remise."""
     a = destinataire()
     m = email.message.EmailMessage(policy=email.policy.SMTP)
     m["From"] = email.utils.formataddr(("Bob", EXPEDITEUR))
@@ -141,9 +153,12 @@ def envoyer(sujet, code_html, md):
     m["Subject"] = sujet
     m["Date"] = email.utils.localtime()
     m["Message-ID"] = email.utils.make_msgid(domain=EXPEDITEUR.split("@")[1])
-    texte = LIEN.sub(r"\1 \2", re.sub(r"(?m)^#+ |\*\*", "", md))
-    m.set_content(texte, cte="quoted-printable")
-    m.add_alternative(code_html, subtype="html", cte="quoted-printable")
+    if code_html:
+        # les adresses sont déjà dans la version HTML, les répéter doublerait le poids
+        m.set_content(LIEN.sub(r"\1", re.sub(r"(?m)^#+ |\*\*", "", md)), cte="quoted-printable")
+        m.add_alternative(code_html, subtype="html", cte="quoted-printable")
+    else:
+        m.set_content(en_texte(md), cte="quoted-printable")
     mdp = MOT_DE_PASSE.read_text().rstrip("\n")
     if os.environ.get("BOB_TEST_SMTP"):
         s = smtplib.SMTP("127.0.0.1", int(os.environ["BOB_TEST_SMTP"]), timeout=30)
@@ -153,3 +168,4 @@ def envoyer(sujet, code_html, md):
         if not os.environ.get("BOB_TEST_SMTP"):
             s.login(EXPEDITEUR, mdp)
         s.send_message(m, EXPEDITEUR, [a])
+    return m["Message-ID"], len(m.as_bytes())
