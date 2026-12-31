@@ -8,8 +8,13 @@ from pathlib import Path
 
 EXPEDITEUR = "bob@exoniq.io"
 SERVEUR = "smtp.ionos.fr"
-MOT_DE_PASSE = Path.home() / ".config/bob-mail-password"
-REGLAGE = Path.home() / "bob-journal/mail.json"
+ICI = Path(__file__).resolve().parent
+if ICI.parent.name == "workspace":   # chez Bob, dans sa boîte Docker
+    MOT_DE_PASSE = Path.home() / ".config/himalaya/password"
+    REGLAGE = ICI / "donnees/mail.json"
+else:
+    MOT_DE_PASSE = Path.home() / ".config/bob-mail-password"
+    REGLAGE = Path.home() / "bob-journal/mail.json"
 ACCENTS = {"veille": "#0f766e", "news13": "#1f4fa3", "news19": "#1f4fa3", "presidentielle": "#3f4654", "politique": "#3f4654"}
 LIEN = re.compile(r"\[([^\]]*)\]\((https?://[^)\s]+)\)")
 POLICE = "font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"

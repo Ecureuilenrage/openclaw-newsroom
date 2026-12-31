@@ -2,7 +2,7 @@
 
 Un journal personnel écrit cinq fois par jour à partir de flux RSS. Il arrive sur Telegram en version courte, par mail en newsletter complète, et se range dans un vault Obsidian.
 
-Bob est un agent [OpenClaw](https://github.com/openclaw/openclaw) installé sur un vieux ThinkPad. Le journal passe par lui pour utiliser Claude et Telegram.
+Bob est un agent [OpenClaw](https://github.com/openclaw/openclaw) installé sur un vieux ThinkPad. C'est lui qui tient le journal. Les éditions partent de son planificateur, entrent dans sa conversation, et on lui parle pour changer un horaire, un média ou un candidat.
 
 | Heure | Édition | Contenu |
 | --- | --- | --- |
@@ -28,76 +28,61 @@ Les résumés sont écrits par une IA à partir des titres et des extraits. L'ar
 1. Toutes les 2 heures, le programme relève les flux et garde chaque article dans une base SQLite.
 2. À l'heure d'une édition, il prend ce qui est arrivé depuis la précédente.
 3. Claude regroupe les articles par sujet, les classe et les résume, sans outils ni accès aux fichiers.
-4. Le programme ajoute les liens, puis attend l'heure juste pour envoyer la version courte sur Telegram et la version complète par mail. Tout est aussi rangé dans le vault.
+4. Le programme ajoute les liens, puis attend l'heure juste. Le planificateur de Bob envoie la version courte sur Telegram, et la version complète part par mail. Tout est aussi rangé dans le vault.
 
 Si Claude ne répond pas, un message Telegram prévient et les articles sont gardés pour l'édition suivante.
 
 Si la messagerie refuse une newsletter, elle repart une seule fois en version texte, et un message clair remplace l'avis d'erreur brut.
 
-Bob n'écrit pas le journal, mais il sait ce qui a été envoyé. Le programme tient un carnet, `Bob/Journal/Suivi.md`, et ajoute un paragraphe à son fichier `AGENTS.md`.
+Bob note les réactions du lecteur dans `Bob/Journal/Retours.md`. Le dimanche, il propose au plus trois ajustements et n'applique que ceux qui sont acceptés.
 
 ## Ce qu'il faut
 
-- Linux avec systemd et Python 3.11 ou plus récent, sans paquet à installer
+- Linux et Python 3.11 ou plus récent, sur le serveur et dans la boîte Docker d'OpenClaw, sans paquet à installer
 - OpenClaw dans Docker, dans `~/openclaw`, avec Telegram et Claude Code déjà connectés
 - L'identifiant Telegram du lecteur dans `~/bob-veille/telegram-id`
 - Un vault Obsidian dans `~/obsidian/vault`, avec un dossier `Bob`
-- Pour la newsletter, une adresse mail et son mot de passe dans `~/.config/bob-mail-password`
+- Le dossier `Bob` du vault, visible de Bob dans `workspace/obsidian/Bob`
+- Pour la newsletter, une adresse mail et son mot de passe dans `~/.config/himalaya/password`, chez Bob
 
 Ces chemins sont ceux de mon serveur. Ils se changent dans `journal.py` et `courriel.py`.
 
 ## Installation
 
-Récupérer le programme et tester chaque flux.
-
 ```bash
 git clone -b journal-bob https://github.com/Ecureuilenrage/openclaw-newsroom ~/openclaw-newsroom
-python3 ~/openclaw-newsroom/journal/journal.py flux
+python3 ~/openclaw-newsroom/journal/journal.py installer
 ```
 
-Régler l'adresse qui reçoit la newsletter. Elle reste sur le serveur, jamais dans ce dépôt.
+`installer` copie le programme dans l'espace de travail de Bob, crée ses tâches programmées et lui donne la compétence `journal`. La même commande sert aux mises à jour, après un `git pull`. Les réglages déjà faits sont gardés.
+
+L'adresse de la newsletter reste sur le serveur, jamais dans ce dépôt.
 
 ```bash
 python3 ~/openclaw-newsroom/journal/journal.py mail ADRESSE
 ```
 
-Recevoir deux éditions d'essai.
+## Changer quelque chose
 
-```bash
-python3 ~/openclaw-newsroom/journal/journal.py essai news19 presidentielle --telegram --mail
-```
-
-Installer les horaires quand l'essai convient.
-
-```bash
-python3 ~/openclaw-newsroom/journal/journal.py activer
-```
-
-## Commandes
+Le plus simple est de le dire à Bob, « décale la veille à 9 h », « ajoute Reporterre », « moins de faits divers ». Les mêmes commandes marchent sur le serveur.
 
 | Commande | Effet |
 | --- | --- |
+| `etat` | Ce qui a été relevé et envoyé, et l'état des mails |
+| `reglages` | Les horaires, les médias et les candidats |
 | `flux` | Teste chaque flux, ne garde rien |
-| `essai EDITION` | Écrit une édition sur les dernières 24 h et l'affiche. `--telegram` et `--mail` l'envoient |
-| `mail ADRESSE` | Règle l'adresse de la newsletter. `mail non` l'arrête |
-| `installer` | Met à jour les horaires, la veille mail et ce que Bob sait du journal |
-| `activer` | Installe les horaires, puis demande quelles anciennes tâches de Bob arrêter |
-| `arreter` | Retire les horaires et propose de remettre les anciennes tâches |
-| `remettre` | Remet en marche une tâche de Bob arrêtée par erreur |
-| `etat` | Montre ce qui a été relevé et envoyé, et les flux en panne |
+| `heure veille 09:00` | Change l'heure d'arrivée |
+| `messages politique 2` | Nombre maximal de messages Telegram |
+| `media ajouter NOM ADRESSE veille` | Ajoute un média, après avoir testé son flux |
+| `media retirer NOM` | Retire un média |
+| `candidat ajouter NOM PARTI` | Suit un candidat de plus, `candidat retirer NOM` l'enlève |
+| `camp ajouter CANDIDAT PERSONNE` | Ajoute une figure, `camp retirer` l'enlève |
+| `essai news19 --telegram --mail` | Envoie une édition d'essai sur les dernières 24 h |
+| `serveur` | Retour en arrière, le journal repart de systemd et plus de Bob |
 
-Les éditions s'appellent `veille`, `news13`, `news19`, `presidentielle` et `politique`.
+Les éditions s'appellent `veille`, `news13`, `news19`, `presidentielle` et `politique`. Un média va dans un ou plusieurs groupes, `veille`, `news`, `politique`, `fond` et `etranger`.
 
-## Réglages
-
-Tout le contenu se règle dans [`journal/sources.json`](journal/sources.json).
-
-- `medias` contient les flux et l'édition où chacun sert
-- `candidats` contient les candidats suivis et les figures de leur camp
-- `mots_forts` et `mots_faibles` repèrent les articles de campagne. Il faut un mot fort, un nom connu ou deux mots faibles ensemble
-- `messages_telegram` fixe le nombre maximal de messages par édition
-
-Les goûts du lecteur s'écrivent dans `Bob/Journal/Mes consignes.md`, dans le vault. Le fichier est relu avant chaque édition.
+Les goûts du lecteur s'écrivent dans `Bob/Journal/Mes consignes.md`, dans le vault. Le fichier est relu avant chaque édition. Les valeurs de départ sont dans [`journal/sources.json`](journal/sources.json).
 
 ## Lire les articles payants
 
@@ -107,10 +92,10 @@ Le signe 🎓 marque les médias pris en charge par [Ophirofox](https://github.c
 
 | Élément | Rôle |
 | --- | --- |
-| [`journal/journal.py`](journal/journal.py) | Relevé, tri, mise en page, envoi Telegram et horaires |
+| [`journal/journal.py`](journal/journal.py) | Relevé, tri, mise en page, réglages et installation chez Bob |
 | [`journal/veille.py`](journal/veille.py) | Veille de la boîte mail de Bob, qui reconnaît les newsletters refusées |
 | [`journal/courriel.py`](journal/courriel.py) | Newsletter HTML et envoi par mail |
-| [`journal/sources.json`](journal/sources.json) | Médias, candidats et réglages |
+| [`journal/sources.json`](journal/sources.json) | Médias, candidats et réglages de départ |
 | `scripts/`, `config/`, `assets/` | Le projet d'origine, que le journal n'utilise pas |
 
 ## Origine et licence

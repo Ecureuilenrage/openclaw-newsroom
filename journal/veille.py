@@ -66,11 +66,10 @@ def resume(de, objet, texte):
 
 def pour_le_journal(brut):
     """Un avis de non-remise d'une newsletter du journal est traité par le journal, avec un message clair."""
-    programme = MAISON / "openclaw-newsroom/journal/journal.py"
-    if not programme.exists() or not re.search(rb"(?im)^From:.*(mailer-daemon|postmaster)", brut[:20000]):
+    if not re.search(rb"(?im)^From:.*(mailer-daemon|postmaster)", brut[:20000]):
         return False
     try:
-        r = subprocess.run([sys.executable, str(programme), "retour"], input=brut, capture_output=True, timeout=600)
+        r = subprocess.run(COMPOSE + ["openclaw-gateway", "python3", "/home/node/.openclaw/workspace/journal/journal.py", "retour"], input=brut, capture_output=True, timeout=600)
         journal("journal", r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace")[-300:].strip())
         return r.returncode == 0
     except Exception as e:
